@@ -161,7 +161,7 @@ Inspection never picks, compiles, or binds an effect. Use `effects`, not `output
 
 ## Input capture permissions
 
-`input-capture-permissions` lists remembered grants with `id`, `application`, `capabilities`, and `persist_mode`. Application identifiers can be empty and are not verified display names. The reply never contains restore credentials.
+`input-capture-permissions` lists remembered grants with `id`, `application`, `capabilities`, and `persist_mode`. `capabilities` is the sum of `1` for the keyboard, `2` for the pointer, and `8` for the clipboard. Application identifiers can be empty and are not verified display names. The reply never contains restore credentials.
 
 `input-capture-revoke <id>` forgets a grant and stops its live capture sessions. `input-capture-revoke all` forgets every grant. Revoking an already forgotten valid ID succeeds. A state-write error is reported even though matching live capture sessions are stopped. See [Input capture](security.md#input-capture) for approval lifetimes and the state file location.
 

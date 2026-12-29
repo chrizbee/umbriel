@@ -12,6 +12,11 @@ namespace umbriel {
   // The id both revokes read as "every grant", in place of one hex id.
   inline constexpr std::string_view kRevokeAllWord = "all";
 
+  inline constexpr uint32_t kInputCaptureKeyboard = 1;
+  inline constexpr uint32_t kInputCapturePointer = 2;
+  // Not an input kind: the portal may share the clipboard with the session. The portal API uses 4 for touchscreens.
+  inline constexpr uint32_t kInputCaptureClipboard = 8;
+
   struct InputCapturePermission {
     std::string id;
     std::string application;

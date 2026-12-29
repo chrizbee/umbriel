@@ -59,13 +59,13 @@ Umbriel and a matching `xdg-desktop-portal-umbriel` support version 2 of `org.fr
 | Logical screen zones and exterior edge barriers         | Supported, including negative output positions and scaled outputs         |
 | `CreateSession2`, `Start`, enable, disable, and release | Supported                                                                 |
 | Permission persistence and restore tokens               | Optional explicit approval, for the application lifetime or until revoked |
-| Clipboard sharing through the capture session           | Not supported                                                             |
+| Clipboard sharing through the capture session           | Supported when requested and approved; adds `8` to the capability mask    |
 | Touchscreen, tablet, and touchpad gesture capture       | Not supported                                                             |
 | RemoteDesktop portal input injection                    | Not provided by InputCapture                                              |
 
-When an application starts a new capture session, Umbriel displays its own permission prompt. Press Enter on a backend keyboard to allow that session once. If the application requests permission persistence, press **R** to remember approval for the lifetime shown in the prompt: while the application runs, or until revoked. Any other non-modifier key or pointer click denies it. Wayland virtual keyboards and emulated EI input cannot approve or remember capture. The application label is supplied by the requester; its name alone never restores permission.
+When an application starts a new capture session, Umbriel displays its own permission prompt. Press Enter on a backend keyboard to allow that session once. If the application requests permission persistence, press **R** to remember approval for the lifetime shown in the prompt: while the application runs, or until revoked. Any other non-modifier key or pointer click denies it. If the application also requests the clipboard, the prompt says so, and one answer covers both. Wayland virtual keyboards and emulated EI input cannot approve or remember capture. The application label is supplied by the requester; its name alone never restores permission.
 
-Remembered approval is available to any application using the standard restore-token flow, including applications with an unidentified label. Applications must save and supply the token returned by the portal. Invalid, expired, or revoked tokens and requests for additional capabilities require fresh approval. Applications that do not request persistence continue to ask for each new session. Remembering input permission does not grant clipboard access.
+Remembered approval is available to any application using the standard restore-token flow, including applications with an unidentified label. Applications must save and supply the token returned by the portal. Invalid, expired, or revoked tokens and requests for additional capabilities require fresh approval. Applications that do not request persistence continue to ask for each new session. Remembering input permission does not grant clipboard access: if an application remembered without the clipboard later requests it, Umbriel asks again.
 
 Inspect and revoke grants with:
 

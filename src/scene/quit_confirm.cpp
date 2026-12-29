@@ -48,9 +48,10 @@ namespace umbriel {
     show(Kind::InputEmulation);
   }
 
-  void QuitConfirm::showInputCapture(std::string_view application, uint32_t persistMode) {
+  void QuitConfirm::showInputCapture(std::string_view application, uint32_t persistMode, bool clipboard) {
     m_application = application;
     m_inputCapturePersistMode = persistMode;
+    m_inputCaptureClipboard = clipboard;
     show(Kind::InputCapture);
   }
 
@@ -166,10 +167,11 @@ namespace umbriel {
     const std::string headingColor = rgbaHex(accent);
     const std::string textColor = rgbaHex(colors.textPrimary);
 
-    const std::string_view heading = m_kind == Kind::InputCapture ? "Allow input capture?"
-        : m_kind == Kind::InputEmulation                          ? "Allow desktop control?"
-        : m_kind == Kind::SessionQuit                             ? "Quit Umbriel?"
-                                                                  : "Allow screencast target changes?";
+    const std::string_view heading = requestsClipboard() ? "Allow input capture and clipboard access?"
+        : m_kind == Kind::InputCapture                   ? "Allow input capture?"
+        : m_kind == Kind::InputEmulation                 ? "Allow desktop control?"
+        : m_kind == Kind::SessionQuit                    ? "Quit Umbriel?"
+                                                         : "Allow screencast target changes?";
     std::string_view captureChoices = "Enter allows this capture session.\n"
                                       "Any other key or click denies it.";
     if (m_inputCapturePersistMode == 1) {
@@ -184,10 +186,12 @@ namespace umbriel {
     const std::string detail = m_kind == Kind::InputCapture
         ? std::format(
               "A client requesting capture for '{}' wants to send your input to another application.\n"
+              "{}"
               "The application label is supplied by the requester.\n\n"
               "{}\n\n"
               "Press Ctrl+Alt+Escape to stop capture and restore local control.",
-              m_application, captureChoices
+              m_application, m_inputCaptureClipboard ? "It also wants to read and replace your clipboard.\n" : "",
+              captureChoices
           )
         : m_kind == Kind::InputEmulation
         ? std::format(

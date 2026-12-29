@@ -173,6 +173,8 @@ UMBRIEL_TEST(failedScopeUpgradesDoNotConsumeAnOtherwiseValidCredential) {
   InputCapturePermissions permissions(fixture.path);
   CHECK(!permissions.issue("org.test.Capture", 0, 2, 11));
   CHECK(!permissions.issue("org.test.Capture", 4, 2, 11));
+  CHECK(!permissions.issue("org.test.Capture", 8, 2, 11));
+  CHECK(!permissions.issue("org.test.Capture", 15, 2, 11));
   CHECK(!permissions.issue("org.test.Capture", 1, 3, 11));
   CHECK(!permissions.issue("org.test.Capture", 1, 0, 11));
   CHECK(!permissions.issue("org.test.Capture", 1, 2, 0));
@@ -188,6 +190,27 @@ UMBRIEL_TEST(failedScopeUpgradesDoNotConsumeAnOtherwiseValidCredential) {
   CHECK(!permissions.restore(grant->token, "org.test.Capture", 1, 1, 0));
   CHECK(!permissions.restore(std::string(64, 'z'), "org.test.Capture", 1, 1, 11));
   CHECK(permissions.restore(grant->token, "org.test.Capture", 1, 1, 11).has_value());
+}
+
+UMBRIEL_TEST(inputGrantsNeverRestoreTheClipboardUnlessItWasApprovedWithThem) {
+  Fixture fixture;
+  fixture.write(document(record()));
+  InputCapturePermissions permissions(fixture.path);
+  CHECK(!permissions.restore(kToken, "org.test.Capture", 1 | 8, 2, 11));
+  CHECK(!permissions.restore(kToken, "org.test.Capture", 3 | 8, 2, 11));
+  CHECK(permissions.restore(kToken, "org.test.Capture", 3, 2, 11).has_value());
+
+  const auto shared = permissions.issue("org.test.Capture", 3 | 8, 2, 11);
+  CHECK(shared.has_value());
+  if (!shared) {
+    return;
+  }
+  InputCapturePermissions reopened(fixture.path);
+  const auto without = reopened.restore(shared->token, "org.test.Capture", 3, 2, 22);
+  CHECK(without.has_value());
+  if (without) {
+    CHECK(reopened.restore(without->token, "org.test.Capture", 3 | 8, 2, 33).has_value());
+  }
 }
 
 UMBRIEL_TEST(blankApplicationIdsRequireIndependentTokensAndSupportIndividualRevocation) {
@@ -304,6 +327,8 @@ UMBRIEL_TEST(malformedStoresNeverPartiallyAuthorizeOrGetOverwrittenByNewGrants) 
       std::string{R"({"version":1,"grants":{}})"},
       document(record() + "," + record(kId, otherToken)),
       document(record() + "," + record("44444444444444444444444444444444", otherToken, 4)),
+      document(record() + "," + record("44444444444444444444444444444444", otherToken, 8)),
+      document(record() + "," + record("44444444444444444444444444444444", otherToken, 16 | 3)),
       document(record("short-id")),
   };
   for (const auto& bytes : documents) {

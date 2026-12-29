@@ -51,7 +51,7 @@ namespace umbriel {
 
     void requestInputEmulation(uint64_t id, std::string_view name);
     void cancelInputEmulation(uint64_t id);
-    void requestInputCapture(uint64_t id, std::string_view name, uint32_t persistMode);
+    void requestInputCapture(uint64_t id, std::string_view name, uint32_t persistMode, bool clipboard);
     void cancelInputCapture(uint64_t id);
     bool captureApprovalPending() const { return m_pendingCaptureId != 0; }
     void requestGlobalShortcuts(uint64_t id, std::string_view application, const GlobalShortcutBind& bind);

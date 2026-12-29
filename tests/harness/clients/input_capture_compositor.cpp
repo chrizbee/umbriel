@@ -137,6 +137,10 @@ namespace {
             m_server.inputCapture() != nullptr && m_server.inputCapture()->active(), m_server.cursor()->wlr()->x,
             m_server.cursor()->wlr()->y
         );
+      } else if (action == "prompt-status") {
+        const auto* confirmation = m_server.overlays().confirmation();
+        const bool visible = confirmation != nullptr && confirmation->visible();
+        std::println("prompt visible={:d} clipboard={:d}", visible, visible && confirmation->requestsClipboard());
       } else if (action == "output-mode") {
         int width = 0;
         int height = 0;

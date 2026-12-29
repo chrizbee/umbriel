@@ -18,8 +18,14 @@ namespace umbriel {
           && std::ranges::all_of(value, [](char c) { return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'); });
     }
 
+    // The clipboard is only granted together with an input capability.
+    bool validCapabilities(uint64_t capabilities) {
+      constexpr uint64_t input = kInputCaptureKeyboard | kInputCapturePointer;
+      return (capabilities & input) != 0 && (capabilities & ~(input | kInputCaptureClipboard)) == 0;
+    }
+
     bool validRequest(std::string_view application, uint32_t capabilities, uint32_t persistMode, uint64_t peer) {
-      if (application.size() > 256 || capabilities == 0 || (capabilities & ~3U) != 0 || persistMode > 2 || peer == 0) {
+      if (application.size() > 256 || !validCapabilities(capabilities) || persistMode > 2 || peer == 0) {
         return false;
       }
       try {
@@ -87,8 +93,7 @@ namespace umbriel {
       if (!hexString(id, 32)
           || !hexString(token, 64)
           || application.size() > 256
-          || capabilities == 0
-          || capabilities > 3
+          || !validCapabilities(capabilities)
           || std::ranges::any_of(records, [&](const auto& record) {
                return record.permission.id == id || record.token == token;
              })) {

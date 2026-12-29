@@ -30,8 +30,9 @@ namespace umbriel {
     constexpr Logger kLog("input-capture");
     constexpr size_t kMaxSessions = 16;
     constexpr size_t kMaxBarriers = 256;
-    constexpr uint32_t kKeyboard = 1;
-    constexpr uint32_t kPointer = 2;
+    constexpr uint32_t kKeyboard = kInputCaptureKeyboard;
+    constexpr uint32_t kPointer = kInputCapturePointer;
+    constexpr uint32_t kInput = kKeyboard | kPointer;
     constexpr uint32_t kSuccess = 0;
     constexpr uint32_t kCancelled = 1;
     constexpr uint32_t kFailure = 2;
@@ -461,13 +462,16 @@ namespace umbriel {
             || !owner.authorize
             || label == nullptr
             || std::char_traits<char>::length(label) > 256
-            || (requested & 3U) == 0) {
+            || (requested & kInput) == 0) {
           umbriel_input_capture_session_v1_send_started(resource, request, kFailure, 0);
           return;
         }
         startAttempted = true;
         startRequest = request;
-        capabilities = requested & 3U;
+        const bool clipboard =
+            wl_resource_get_version(resource) >= UMBRIEL_INPUT_CAPTURE_SESSION_V1_CAPABILITY_CLIPBOARD_SINCE_VERSION
+            && (requested & kInputCaptureClipboard) != 0;
+        capabilities = (requested & kInput) | (clipboard ? kInputCaptureClipboard : 0);
         application = label;
         wl_client* client = wl_resource_get_client(resource);
         permissionPeer = owner.permissionPeer(client, "");
@@ -490,7 +494,7 @@ namespace umbriel {
           }
         }
         pending = true;
-        owner.authorize(id, *label != '\0' ? label : "unidentified application", persistMode);
+        owner.authorize(id, *label != '\0' ? label : "unidentified application", persistMode, clipboard);
       }
 
       void approve(const InputCaptureGrant& grant) {
@@ -630,7 +634,7 @@ namespace umbriel {
 
     void initialize() {
       global = wl_global_create(
-          server.display(), &umbriel_input_capture_manager_v1_interface, 2, this,
+          server.display(), &umbriel_input_capture_manager_v1_interface, 3, this,
           [](wl_client* client, void* data, uint32_t version, uint32_t id) {
             auto* self = static_cast<Impl*>(data);
             wl_resource* resource =

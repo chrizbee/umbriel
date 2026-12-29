@@ -17,7 +17,7 @@ namespace umbriel {
   // Wayland bridge exposes only permission-scoped sessions and an EI FD.
   class InputCapture {
   public:
-    using AuthorizationRequest = std::function<void(uint64_t, std::string_view, uint32_t)>;
+    using AuthorizationRequest = std::function<void(uint64_t, std::string_view, uint32_t persistMode, bool clipboard)>;
     using AuthorizationCancelled = std::function<void(uint64_t)>;
     using ActiveChanged = std::function<void(bool)>;
 

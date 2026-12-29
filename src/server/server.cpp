@@ -1210,8 +1210,8 @@ namespace umbriel {
     }
 
     m_inputCapture = std::make_unique<InputCapture>(*this);
-    m_inputCapture->setAuthorize([this](uint64_t id, std::string_view name, uint32_t persistMode) {
-      m_permissions->requestInputCapture(id, name, persistMode);
+    m_inputCapture->setAuthorize([this](uint64_t id, std::string_view name, uint32_t persistMode, bool clipboard) {
+      m_permissions->requestInputCapture(id, name, persistMode, clipboard);
     });
     m_inputCapture->setAuthorizationCancelled([this](uint64_t id) { m_permissions->cancelInputCapture(id); });
     m_inputCapture->setActiveChanged([this](bool active) { inputCaptureStateChanged(active); });

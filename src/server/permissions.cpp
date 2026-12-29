@@ -242,7 +242,7 @@ namespace umbriel {
     }
   }
 
-  void Permissions::requestInputCapture(uint64_t id, std::string_view name, uint32_t persistMode) {
+  void Permissions::requestInputCapture(uint64_t id, std::string_view name, uint32_t persistMode, bool clipboard) {
     if (m_server.stopping()
         || m_server.sessionLock() != nullptr
         || m_server.sessionLocked()
@@ -259,7 +259,7 @@ namespace umbriel {
     for (const unsigned char character : name) {
       label += character >= 32 && character < 127 ? static_cast<char>(character) : '?';
     }
-    confirmation()->showInputCapture(label.empty() ? "Unknown application" : label, persistMode);
+    confirmation()->showInputCapture(label.empty() ? "Unknown application" : label, persistMode, clipboard);
     if (!confirmation()->visible()) {
       dismissConfirmation();
     }

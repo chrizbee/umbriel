@@ -89,7 +89,7 @@ private_send() { printf '%s\n' "$@" >&"$PERSIST_PRIVATE_FD"; }
 private_persistence_client() {
   local label=$1 application=$2 token=${3:-}
   PRIVATE_PERSIST_LOG=$RUNTIME/private-persist-$label.log
-  CAPTURE_PROTOCOL_VERSION=2 "$BUILD/tests/input-capture-client" <&"$PERSIST_PRIVATE_FD" > "$PRIVATE_PERSIST_LOG" 2>&1 &
+  CAPTURE_PROTOCOL_VERSION=${PRIVATE_PROTOCOL_VERSION:-2} "$BUILD/tests/input-capture-client" <&"$PERSIST_PRIVATE_FD" > "$PRIVATE_PERSIST_LOG" 2>&1 &
   PRIVATE_PERSIST_PID=$!
   PIDS+=("$PRIVATE_PERSIST_PID")
   await_events "$PRIVATE_PERSIST_LOG" ready 1 "private persistence client $label"
@@ -208,6 +208,58 @@ private_persistence_client blank-restored '' "$RUNTIME/grant-blank.token"
 private_send 'start 3 2'
 await_events "$PRIVATE_PERSIST_LOG" 'started .*status=0 capabilities=3' 1 "blank-identifier remembered permission restored"
 no_confirmation 'blank application identifier restore'
+finish_private_persistence_client
+
+# The clipboard is a capability of its own: the prompt names it, and a grant
+# remembered for input alone asks again before it is shared.
+prompt_clipboard() {
+  local previous
+  previous=$(events "$RUNTIME/compositor.log" prompt)
+  physical prompt-status
+  await_events "$RUNTIME/compositor.log" prompt "$((previous + 1))" "prompt contents: $2"
+  if [[ $(grep '^prompt ' "$RUNTIME/compositor.log" | tail -1) != "prompt visible=1 clipboard=$1" ]]; then
+    echo "$2: unexpected prompt $(grep '^prompt ' "$RUNTIME/compositor.log" | tail -1)"
+    exit 1
+  fi
+}
+PRIVATE_PROTOCOL_VERSION=3
+private_persistence_client clipboard-input 'org.umbriel.test.clipboard'
+private_send 'start 3 2'
+wait_confirmation
+prompt_clipboard 0 "input alone"
+physical 'tap 19'
+await_events "$PRIVATE_PERSIST_LOG" 'started .*status=0 capabilities=3' 1 "input remembered without the clipboard"
+private_send "save-grant $RUNTIME/grant-input.token"
+await_events "$PRIVATE_PERSIST_LOG" grant-saved 1 "input grant saved"
+finish_private_persistence_client
+reject_private_restore clipboard-upgrade 'org.umbriel.test.clipboard' "$RUNTIME/grant-input.token" 11
+private_persistence_client clipboard-approved 'org.umbriel.test.clipboard' "$RUNTIME/grant-input.token"
+private_send 'start 11 2'
+wait_confirmation
+prompt_clipboard 1 "input and clipboard"
+physical 'tap 19'
+await_events "$PRIVATE_PERSIST_LOG" 'started .*status=0 capabilities=11' 1 "clipboard approved with input"
+private_send "save-grant $RUNTIME/grant-clipboard.token"
+await_events "$PRIVATE_PERSIST_LOG" grant-saved 1 "clipboard grant saved"
+finish_private_persistence_client
+private_persistence_client clipboard-restored 'org.umbriel.test.clipboard' "$RUNTIME/grant-clipboard.token"
+private_send 'start 11 2'
+await_events "$PRIVATE_PERSIST_LOG" 'started .*status=0 capabilities=11' 1 "clipboard restored with its own grant"
+no_confirmation 'clipboard grant restore'
+finish_private_persistence_client
+# The clipboard needs an input capability, and older bridges never receive it.
+private_persistence_client clipboard-only 'org.umbriel.test.clipboard'
+private_send 'start 8 0'
+await_events "$PRIVATE_PERSIST_LOG" 'started .*status=2 capabilities=0' 1 "clipboard without input is refused"
+no_confirmation 'clipboard without input'
+finish_private_persistence_client
+PRIVATE_PROTOCOL_VERSION=2
+private_persistence_client clipboard-old-bridge 'org.umbriel.test.clipboard'
+private_send 'start 11 0'
+wait_confirmation
+prompt_clipboard 0 "version 2 bridge"
+physical 'tap 28'
+await_events "$PRIVATE_PERSIST_LOG" 'started .*status=0 capabilities=3' 1 "version 2 bridge gets input only"
 finish_private_persistence_client
 
 # Public frontend credentials survive a fresh process and compositor restart.
